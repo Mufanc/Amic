@@ -1,4 +1,4 @@
-set -aux
+set -eux
 
 ./gradlew :app:assembleRelease
 
