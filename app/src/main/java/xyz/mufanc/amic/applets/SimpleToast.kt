@@ -15,13 +15,13 @@ class SimpleToast : Runnable {
 
     override fun run() {
         val inm = INotificationManager.Stub.asInterface(ServiceManager.getService("notification"))
-
-        if (Os.geteuid() == 0) {
-            @Suppress("DEPRECATION")
-            Os.seteuid(1000)
-            inm.enqueueTextToast("android", Binder(), message, Toast.LENGTH_SHORT, false, 0, null)
-        } else {
-            inm.enqueueTextToast("com.android.shell", Binder(), message, Toast.LENGTH_SHORT, false, 0, null)
+        val pkg = when (Os.geteuid()) {
+            0 -> "root"
+            1000 -> "android"
+            2000 -> "com.android.shell"
+            else -> throw IllegalStateException("unsupported calling uid")
         }
+
+        inm.enqueueTextToast(pkg, Binder(), message, Toast.LENGTH_SHORT, false, 0, null)
     }
 }
