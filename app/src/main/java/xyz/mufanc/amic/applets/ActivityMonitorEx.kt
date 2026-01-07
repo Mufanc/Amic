@@ -13,12 +13,14 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.ServiceManager
+import android.system.Os
 import dalvik.system.PathClassLoader
 import picocli.CommandLine
+import xyz.mufanc.amic.misc.Native
 import xyz.mufanc.amic.misc.StructureBuilder
 import java.io.BufferedReader
 import java.io.InputStreamReader
-import java.util.concurrent.Executors
+import kotlin.system.exitProcess
 
 @CommandLine.Command(name = "monitor-ex")
 class ActivityMonitorEx : Runnable {
@@ -37,9 +39,13 @@ class ActivityMonitorEx : Runnable {
 
     private val worker = HandlerThread("worker").apply { start() }
     private val handler = Handler(worker.looper)
-    private val executor = Executors.newCachedThreadPool()
 
     override fun run() {
+        if (Os.getuid() != 0) {
+            println("root required")
+            return
+        }
+
         iam.setActivityController(object : ActivityMonitor.Controller() {
             override fun activityStarting(intent: Intent?, pkg: String?): Boolean {
                 handler.postDelayed({ dumpForegroundActivity() }, DUMP_DELAY)
@@ -65,11 +71,7 @@ class ActivityMonitorEx : Runnable {
                         result?.getParcelable("content")
                     }
 
-                    content?.intent?.let {
-                        executor.run {
-                            handleIntent(it)
-                        }
-                    }
+                    content?.intent?.let { onIntent(it) }
                 }
 
                 override fun onHandleAssistScreenshot(screenshot: Bitmap?) {
@@ -80,9 +82,16 @@ class ActivityMonitorEx : Runnable {
         )
     }
 
-    private fun handleIntent(intent: Intent) {
+    private fun onIntent(intent: Intent) {
         val ipm = IPackageManager.Stub.asInterface(ServiceManager.getService("package"))
         val loader = PathClassLoader(ipm.getApplicationInfo(intent.component?.packageName, 0, 0).sourceDir, javaClass.classLoader)
+
+        if (Native.fork() != 0) {
+            return
+        }
+
+        @Suppress("DEPRECATION")
+        Os.setuid(9999)
 
         val builder = StructureBuilder()
         val message = builder.build {
@@ -94,7 +103,6 @@ class ActivityMonitorEx : Runnable {
                 append("categories: ${intent.categories}\n")
                 append("flags: ${intent.flags}\n")
 
-                // Fixme: deserialize in isolate process
                 intent.extras?.let { extras ->
                     block("extras:") {
                         extras.classLoader = loader
@@ -109,5 +117,6 @@ class ActivityMonitorEx : Runnable {
         }
 
         println(message)
+        exitProcess(0)
     }
 }
