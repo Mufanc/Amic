@@ -4,6 +4,7 @@ import android.os.ProcessHidden
 import kotlinx.coroutines.Runnable
 import picocli.CommandLine
 import xyz.mufanc.amic.applets.ActivityMonitor
+import xyz.mufanc.amic.applets.ActivityMonitorEx
 import xyz.mufanc.amic.applets.SimpleToast
 import xyz.mufanc.aproc.annotation.AProcEntry
 import kotlin.system.exitProcess
@@ -13,6 +14,7 @@ import kotlin.system.exitProcess
     description = [ "Android Management Instrumentation Commands" ],
     subcommands = [
         ActivityMonitor::class,
+        ActivityMonitorEx::class,
         SimpleToast::class
     ],
     mixinStandardHelpOptions = true

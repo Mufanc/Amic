@@ -14,9 +14,9 @@ class ActivityMonitor : Runnable {
 
     override fun run() {
         val iam = IActivityManager.Stub.asInterface(ServiceManager.getService("activity"))
-        val monitor = ActivityMonitor()
+        val controller = Controller()
 
-        iam.setActivityController(monitor, false)
+        iam.setActivityController(controller, false)
 
         val reader = BufferedReader(InputStreamReader(System.`in`))
         reader.use { it.readLine() }
@@ -24,7 +24,7 @@ class ActivityMonitor : Runnable {
         iam.setActivityController(null, false)
     }
 
-    class ActivityMonitor : IActivityController.Stub() {
+    open class Controller : IActivityController.Stub() {
         override fun activityStarting(intent: Intent?, pkg: String?): Boolean {
             do {
                 if (intent == null || pkg == null) {
