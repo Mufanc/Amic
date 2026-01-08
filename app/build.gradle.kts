@@ -14,10 +14,12 @@ val cfgCompileSdkVersion: Int by rootProject.extra
 val cfgSourceCompatibility: JavaVersion by rootProject.extra
 val cfgTargetCompatibility: JavaVersion by rootProject.extra
 val cfgKotlinJvmTarget: JvmTarget by rootProject.extra
+val cfgNdkVersion: String by rootProject.extra
 
 android {
     namespace = "xyz.mufanc.amic"
     compileSdk = cfgCompileSdkVersion
+    ndkVersion = cfgNdkVersion
 
     defaultConfig {
         applicationId = "xyz.mufanc.amic"

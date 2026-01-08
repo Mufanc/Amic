@@ -18,6 +18,6 @@ public class ActivityManagerHidden {
     public static final int ASSIST_CONTEXT_CONTENT = placeholder();
 
     private static int placeholder() {
-        return 0;
+        throw new RuntimeException("Stub!");
     }
 }

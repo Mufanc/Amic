@@ -5,15 +5,16 @@ import android.app.IActivityManager
 import android.app.IActivityTaskManager
 import android.app.IAssistDataReceiver
 import android.app.assist.AssistContent
+import android.app.assist.AssistStructure
 import android.content.Intent
 import android.content.pm.IPackageManager
 import android.graphics.Bitmap
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.ServiceManager
 import android.system.Os
+import androidx.core.os.BundleCompat
 import dalvik.system.PathClassLoader
 import picocli.CommandLine
 import xyz.mufanc.amic.misc.Native
@@ -64,14 +65,16 @@ class ActivityMonitorEx : Runnable {
             ActivityManagerHidden.ASSIST_CONTEXT_FULL,
             object : IAssistDataReceiver.Stub() {
                 override fun onHandleAssistData(result: Bundle?) {
-                    val content = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        result?.getParcelable("content", AssistContent::class.java)
-                    } else {
-                        @Suppress("DEPRECATION")
-                        result?.getParcelable("content")
+                    if (result == null) {
+                        return
                     }
 
-                    content?.intent?.let { onIntent(it) }
+                    val content = BundleCompat.getParcelable(result, "content", AssistContent::class.java)
+                    val structure = BundleCompat.getParcelable(result, "structure", AssistStructure::class.java)
+
+                    content?.intent?.let {
+                        onIntent(structure?.activityComponent?.packageName, it)
+                    }
                 }
 
                 override fun onHandleAssistScreenshot(screenshot: Bitmap?) {
@@ -82,7 +85,7 @@ class ActivityMonitorEx : Runnable {
         )
     }
 
-    private fun onIntent(intent: Intent) {
+    private fun onIntent(pkg: String?, intent: Intent) {
         val ipm = IPackageManager.Stub.asInterface(ServiceManager.getService("package"))
         val loader = PathClassLoader(ipm.getApplicationInfo(intent.component?.packageName, 0, 0).sourceDir, javaClass.classLoader)
 
@@ -95,6 +98,7 @@ class ActivityMonitorEx : Runnable {
 
         val builder = StructureBuilder()
         val message = builder.build {
+            append("Package: $pkg\n")
             block("Intent") {
                 append("action: ${intent.action}\n")
                 append("type: ${intent.type}\n")
