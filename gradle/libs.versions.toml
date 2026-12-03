@@ -1,10 +1,8 @@
 [versions]
 agp = "8.13.2"
 kotlin = "2.3.0"
-ksp = "2.3.0"
 core-ktx = "1.17.0"
 hiddenapi-refine = "4.4.0"
-aproc = "1.1.0"
 picocli = "4.7.7"
 
 [libraries]
@@ -19,5 +17,3 @@ agp-app = { id = "com.android.application", version.ref = "agp" }
 agp-lib = { id = "com.android.library", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 hiddenapi-refine = { id = "dev.rikka.tools.refine", version.ref = "hiddenapi-refine" }
-ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
-aproc = { id = "xyz.mufanc.aproc", version.ref = "aproc" }

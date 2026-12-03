@@ -4,8 +4,6 @@ plugins {
     alias(libs.plugins.agp.app)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.hiddenapi.refine)
-    alias(libs.plugins.ksp)
-    alias(libs.plugins.aproc)
 }
 
 val cfgMinSdkVersion: Int by rootProject.extra
@@ -14,12 +12,10 @@ val cfgCompileSdkVersion: Int by rootProject.extra
 val cfgSourceCompatibility: JavaVersion by rootProject.extra
 val cfgTargetCompatibility: JavaVersion by rootProject.extra
 val cfgKotlinJvmTarget: JvmTarget by rootProject.extra
-val cfgNdkVersion: String by rootProject.extra
 
 android {
     namespace = "xyz.mufanc.amic"
     compileSdk = cfgCompileSdkVersion
-    ndkVersion = cfgNdkVersion
 
     defaultConfig {
         applicationId = "xyz.mufanc.amic"
@@ -33,13 +29,6 @@ android {
         release {
             isMinifyEnabled = false
             proguardFiles("proguard-rules.pro")
-        }
-    }
-
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
         }
     }
 
