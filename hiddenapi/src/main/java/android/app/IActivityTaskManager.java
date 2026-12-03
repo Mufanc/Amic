@@ -1,12 +1,17 @@
 package android.app;
 
 import android.os.Binder;
-import android.os.Bundle;
 import android.os.IBinder;
 
 public interface IActivityTaskManager {
 
-    boolean requestAssistContextExtras(int requestType, IAssistDataReceiver receiver, Bundle receiverExtras, IBinder activityToken, boolean focused, boolean newSessionId);
+    ActivityTaskManager.RootTaskInfo getFocusedRootTaskInfo();
+
+    boolean requestAssistDataForTask(IAssistDataReceiver receiver, int taskId, String callingPackageName);
+
+    boolean requestAssistDataForTask(IAssistDataReceiver receiver, int taskId, String callingPackageName, String callingAttributionTag);
+
+    boolean requestAssistDataForTask(IAssistDataReceiver receiver, int taskId, String callingPackageName, String callingAttributionTag, boolean fetchStructure);
 
     abstract class Stub extends Binder implements IActivityTaskManager {
         public static IActivityTaskManager asInterface(IBinder obj) {

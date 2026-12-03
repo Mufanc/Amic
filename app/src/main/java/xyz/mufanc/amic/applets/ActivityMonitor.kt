@@ -1,73 +1,59 @@
 package xyz.mufanc.amic.applets
 
-import android.app.IActivityController
-import android.app.IActivityManager
-import android.content.Intent
-import android.os.ServiceManager
+import android.system.Os
 import picocli.CommandLine
-import xyz.mufanc.amic.misc.StructureBuilder
-import java.io.BufferedReader
-import java.io.InputStreamReader
+import xyz.mufanc.amic.activity.ActivityIntent
+import xyz.mufanc.amic.activity.ActivityIntentDumper
+import xyz.mufanc.amic.activity.ActivityIntentException
+import xyz.mufanc.amic.activity.ActivityIntentMonitor
+import xyz.mufanc.amic.misc.ActivityIntentFormatter
+import java.util.concurrent.Callable
 
-@CommandLine.Command(name = "monitor")
-class ActivityMonitor : Runnable {
+@CommandLine.Command(
+    name = "monitor-intents",
+    description = ["Print Intent fields as Activities start."],
+    mixinStandardHelpOptions = true
+)
+class ActivityMonitor : Callable<Int> {
 
-    override fun run() {
-        val iam = IActivityManager.Stub.asInterface(ServiceManager.getService("activity"))
-        val controller = Controller()
-
-        iam.setActivityController(controller, false)
-
-        val reader = BufferedReader(InputStreamReader(System.`in`))
-        reader.use { it.readLine() }
-
-        iam.setActivityController(null, false)
+    private companion object {
+        // shortcut: sample after a fixed delay, use transition completion for exact launch pairing
+        const val DUMP_DELAY_MILLIS = 200L
     }
 
-    open class Controller : IActivityController.Stub() {
-        override fun activityStarting(intent: Intent?, pkg: String?): Boolean {
-            do {
-                if (intent == null || pkg == null) {
-                    break
-                }
+    private val dumper = ActivityIntentDumper()
+    private val formatter = ActivityIntentFormatter()
 
-                val builder = StructureBuilder()
-                val message = builder.build {
-                    append("Package: $pkg\n")
-                    block("Intent") {
-                        append("action: ${intent.action}\n")
-                        append("type: ${intent.type}\n")
-                        append("data: ${intent.data}\n")
-                        append("component: ${intent.component}\n")
-                        append("categories: ${intent.categories}\n")
-                        append("flags: ${intent.flags}\n")
-                    }
-                }
+    @CommandLine.Option(
+        names = ["--dump"],
+        description = ["Dump the foreground Activity's Intent after launch events. Requires root."]
+    )
+    private var dump = false
 
-                println(message)
-            } while (false)
-
-            return true
+    override fun call(): Int {
+        if (dump && Os.getuid() != 0) {
+            System.err.println("root required")
+            return 1
         }
 
-        override fun activityResuming(pkg: String?): Boolean {
-            return true
+        val delayMillis = if (dump) DUMP_DELAY_MILLIS else 0L
+        val monitor = ActivityIntentMonitor(delayMillis, this::onLaunch)
+
+        monitor.use {
+            System.`in`.bufferedReader().use { reader -> reader.readLine() }
         }
 
-        override fun appCrashed(processName: String?, pid: Int, shortMsg: String?, longMsg: String?, timeMillis: Long, stackTrace: String?): Boolean {
-            return true
+        return 0
+    }
+
+    private fun onLaunch(launch: ActivityIntent) {
+        val activity = try {
+            if (dump) dumper.dumpFocusedActivityIntent() else launch
+        } catch (error: ActivityIntentException) {
+            System.err.println(error.message)
+            return
         }
 
-        override fun appEarlyNotResponding(processName: String?, pid: Int, annotation: String?): Int {
-            return 0
-        }
-
-        override fun appNotResponding(processName: String?, pid: Int, processStats: String?): Int {
-            return 0
-        }
-
-        override fun systemNotResponding(msg: String?): Int {
-            return -1
-        }
+        println(formatter.format(activity))
     }
 }
