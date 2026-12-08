@@ -30,7 +30,7 @@ _build-apk:
     ./gradlew :app:assembleRelease
 
 _build ABI TARGET CLANG=(NDK_BIN / (replace(TARGET, "armv7-", "armv7a-") + MIN_SDK + "-clang")): _build-apk
-    AMIC_APK={{ quote(APK) }} CC_{{ replace(TARGET, "-", "_") }}={{ quote(CLANG) }} \
+    AMIC_APK={{ quote(APK) }} CXX_{{ replace(TARGET, "-", "_") }}={{ quote(CLANG + "++") }} \
         cargo build --locked --release --target {{ TARGET }} --target-dir {{ quote(CARGO_DIR) }} \
         --config {{ quote("target." + TARGET + ".linker=" + show(CLANG)) }}
     mkdir -p {{ quote(LAUNCHER_DIR / ABI) }}

@@ -14,7 +14,7 @@ internal class ActivityIntentMonitor(
 ) : IActivityController.Stub(), Closeable {
 
     private val iam = IActivityManager.Stub.asInterface(ServiceManager.getService("activity"))
-    private val worker = HandlerThread("amic-activity-monitor").apply { start() }
+    private val worker = HandlerThread("amic-amon").apply { start() }
     private val handler = Handler(worker.looper)
 
     init {

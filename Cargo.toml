@@ -4,11 +4,18 @@ version = "1.0.0"
 edition = "2024"
 
 [dependencies]
+anyhow = "1"
+cxx = "1"
+jni = "0.22"
+link-cplusplus = { version = "1", features = ["nothing"] }
 memfd = "0.6"
-rustix = { version = "1", features = ["process"] }
+postcard = { version = "1", default-features = false, features = ["use-std"] }
+rustix = { version = "1", features = ["fs", "thread"] }
+serde = { version = "1", features = ["derive"] }
 
 [build-dependencies]
-cc = "1"
+anyhow = "1"
+cxx-build = "1"
 
 [profile.release]
 codegen-units = 1

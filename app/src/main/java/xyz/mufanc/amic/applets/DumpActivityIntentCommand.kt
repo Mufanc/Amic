@@ -1,9 +1,9 @@
 package xyz.mufanc.amic.applets
 
 import picocli.CommandLine
+import xyz.mufanc.amic.activity.ActivityIntentDecoder
 import xyz.mufanc.amic.activity.ActivityIntentDumper
 import xyz.mufanc.amic.activity.ActivityIntentException
-import xyz.mufanc.amic.misc.ActivityIntentFormatter
 import java.util.concurrent.Callable
 
 @CommandLine.Command(
@@ -11,10 +11,10 @@ import java.util.concurrent.Callable
     description = ["Print the foreground Activity's Intent fields once. Requires root."],
     mixinStandardHelpOptions = true
 )
-class ActivityDump : Callable<Int> {
+class DumpActivityIntentCommand : Callable<Int> {
 
     private val dumper = ActivityIntentDumper()
-    private val formatter = ActivityIntentFormatter()
+    private val decoder = ActivityIntentDecoder()
 
     override fun call(): Int {
         val intent = try {
@@ -24,7 +24,7 @@ class ActivityDump : Callable<Int> {
             return 1
         }
 
-        println(formatter.format(intent))
+        println(decoder.render(intent))
         return 0
     }
 }

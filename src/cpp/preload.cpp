@@ -1,7 +1,6 @@
 #include <fcntl.h>
 #include <limits.h>
 #include <stdarg.h>
-#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -9,6 +8,10 @@
 
 static const char fd_prefix[] = "/proc/self/fd/";
 static const char apk_link[] = "/memfd:amic.apk (deleted)";
+
+__attribute__((constructor)) static void clear_preload_env() {
+    unsetenv("LD_PRELOAD");
+}
 
 static bool is_apk(const char *path) {
     char target[sizeof(apk_link)];
@@ -55,7 +58,7 @@ static int duplicate_apk(const char *path) {
     return -1;
 }
 
-int open(const char *path, int flags, ...) {
+extern "C" int open(const char *path, int flags, ...) {
     if (flags == O_RDONLY && strncmp(path, fd_prefix, sizeof(fd_prefix) - 1) == 0) {
         int fd = duplicate_apk(path);
 

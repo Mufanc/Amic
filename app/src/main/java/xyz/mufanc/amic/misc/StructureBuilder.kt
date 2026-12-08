@@ -12,7 +12,9 @@ class StructureBuilder(
     }
 
     fun block(name: String = "", brackets: Pair<String, String> = Pair("{", "}"), block: StructureBuilder.() -> Unit) {
-        nodes.add(Node.Text("$name ${brackets.first}\n"))
+        val prefix = if (name.isEmpty()) "" else "$name "
+
+        nodes.add(Node.Text("$prefix${brackets.first}\n"))
         nodes.add(Node.Indent(1))
         block()
         nodes.add(Node.Indent(-1))
@@ -36,6 +38,7 @@ class StructureBuilder(
     override fun toString(): String {
         val builder = StringBuilder()
         var level = 0
+        var lineStart = true
 
         for (node in nodes) {
             when (node) {
@@ -43,8 +46,14 @@ class StructureBuilder(
                     level += node.level
                 }
                 is Node.Text -> {
-                    builder.append(indent.repeat(level))
-                    builder.append(node.text)
+                    for (character in node.text) {
+                        if (lineStart && character != '\n') {
+                            builder.append(indent.repeat(level))
+                        }
+
+                        builder.append(character)
+                        lineStart = character == '\n'
+                    }
                 }
              }
         }

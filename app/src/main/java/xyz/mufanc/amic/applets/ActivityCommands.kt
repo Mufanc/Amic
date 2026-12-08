@@ -5,7 +5,11 @@ import picocli.CommandLine
 @CommandLine.Command(
     name = "activity",
     description = ["Inspect Android Activities."],
-    subcommands = [ActivityMonitor::class, ActivityDump::class],
+    subcommands = [
+        MonitorActivityIntentsCommand::class,
+        DumpActivityIntentCommand::class,
+        DecodeActivityIntentCommand::class
+    ],
     mixinStandardHelpOptions = true
 )
 class ActivityCommands : Runnable {

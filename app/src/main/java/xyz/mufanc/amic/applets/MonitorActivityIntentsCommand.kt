@@ -3,6 +3,7 @@ package xyz.mufanc.amic.applets
 import android.system.Os
 import picocli.CommandLine
 import xyz.mufanc.amic.activity.ActivityIntent
+import xyz.mufanc.amic.activity.ActivityIntentDecoder
 import xyz.mufanc.amic.activity.ActivityIntentDumper
 import xyz.mufanc.amic.activity.ActivityIntentException
 import xyz.mufanc.amic.activity.ActivityIntentMonitor
@@ -14,7 +15,7 @@ import java.util.concurrent.Callable
     description = ["Print Intent fields as Activities start."],
     mixinStandardHelpOptions = true
 )
-class ActivityMonitor : Callable<Int> {
+class MonitorActivityIntentsCommand : Callable<Int> {
 
     private companion object {
         // shortcut: sample after a fixed delay, use transition completion for exact launch pairing
@@ -22,6 +23,7 @@ class ActivityMonitor : Callable<Int> {
     }
 
     private val dumper = ActivityIntentDumper()
+    private val decoder = ActivityIntentDecoder()
     private val formatter = ActivityIntentFormatter()
 
     @CommandLine.Option(
@@ -47,13 +49,18 @@ class ActivityMonitor : Callable<Int> {
     }
 
     private fun onLaunch(launch: ActivityIntent) {
+        if (!dump) {
+            println(formatter.format(launch))
+            return
+        }
+
         val activity = try {
-            if (dump) dumper.dumpFocusedActivityIntent() else launch
+            dumper.dumpFocusedActivityIntent()
         } catch (error: ActivityIntentException) {
             System.err.println(error.message)
             return
         }
 
-        println(formatter.format(activity))
+        println(decoder.render(activity))
     }
 }
