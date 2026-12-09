@@ -8,7 +8,9 @@ import picocli.CommandLine
 import xyz.mufanc.amic.activity.ActivityIntent
 import xyz.mufanc.amic.misc.ActivityIntentFormatter
 import xyz.mufanc.amic.misc.IntentExtrasFormatter
+import xyz.mufanc.amic.misc.ParcelCreatorCache
 import xyz.mufanc.amic.misc.WorkerLoop
+import java.io.Closeable
 import java.util.LinkedHashMap
 import java.util.concurrent.Callable
 
@@ -26,9 +28,16 @@ class DecodeActivityIntentCommand : Callable<Int> {
     }
 
     private class PackageContext(
-        val formatter: IntentExtrasFormatter,
+        private val classLoader: ClassLoader,
         var lastAccessMillis: Long
-    )
+    ) : Closeable {
+
+        val formatter = IntentExtrasFormatter(classLoader)
+
+        override fun close() {
+            ParcelCreatorCache.remove(classLoader)
+        }
+    }
 
     private val formatter = ActivityIntentFormatter()
     private val contexts = LinkedHashMap<String, PackageContext>(MAX_PACKAGE_CONTEXTS, 0.75f, true)
@@ -49,20 +58,28 @@ class DecodeActivityIntentCommand : Callable<Int> {
     private fun packageContext(apkPaths: String): PackageContext {
         val now = SystemClock.elapsedRealtime()
 
-        contexts.entries.removeAll { now - it.value.lastAccessMillis >= CONTEXT_IDLE_MILLIS }
+        // Worker callbacks are serial, so evicted loaders have no active decode calls.
+        contexts.entries.removeAll {
+            if (now - it.value.lastAccessMillis >= CONTEXT_IDLE_MILLIS) {
+                it.value.close()
+                true
+            } else {
+                false
+            }
+        }
 
         contexts[apkPaths]?.let {
             it.lastAccessMillis = now
             return it
         }
 
-        val classLoader = PathClassLoader(apkPaths, javaClass.classLoader)
-        val context = PackageContext(IntentExtrasFormatter(classLoader), now)
+        val classLoader = PathClassLoader(apkPaths, Intent::class.java.classLoader)
+        val context = PackageContext(classLoader, now)
 
         contexts[apkPaths] = context
 
         if (contexts.size > MAX_PACKAGE_CONTEXTS) {
-            contexts.remove(contexts.keys.first())
+            contexts.remove(contexts.keys.first())!!.close()
         }
 
         return context
