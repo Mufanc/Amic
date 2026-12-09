@@ -16,9 +16,13 @@ internal object Native {
         System.load(launcherPath)
     }
 
-    external fun runUnprivilegedWorker(args: Array<String>, stdinFd: Int = -1): String
+    external fun startUnprivilegedWorker(args: Array<out String>): Long
 
-    external fun extractParcelData(parcel: Parcel): Int
+    external fun closeUnprivilegedWorker(handle: Long)
 
-    external fun restoreParcelData(parcel: Parcel, dataFd: Int): Int
+    external fun exchangeWorker(handle: Long, data: Parcel, reply: Parcel)
+
+    external fun recvWorkerRequest(data: Parcel): Boolean
+
+    external fun sendWorkerResponse(reply: Parcel)
 }

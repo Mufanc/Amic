@@ -31,6 +31,7 @@ internal class ActivityIntentMonitor(
             iam.setActivityController(null, false)
         } finally {
             worker.quit()
+            worker.join()
         }
     }
 

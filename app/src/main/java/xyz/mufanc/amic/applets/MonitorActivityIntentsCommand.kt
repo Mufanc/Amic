@@ -41,8 +41,10 @@ class MonitorActivityIntentsCommand : Callable<Int> {
         val delayMillis = if (dump) DUMP_DELAY_MILLIS else 0L
         val monitor = ActivityIntentMonitor(delayMillis, this::onLaunch)
 
-        monitor.use {
-            System.`in`.bufferedReader().use { reader -> reader.readLine() }
+        decoder.use {
+            monitor.use {
+                System.`in`.bufferedReader().use { reader -> reader.readLine() }
+            }
         }
 
         return 0

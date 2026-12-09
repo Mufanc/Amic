@@ -24,7 +24,7 @@ class DumpActivityIntentCommand : Callable<Int> {
             return 1
         }
 
-        println(decoder.render(intent))
+        decoder.use { println(it.render(intent)) }
         return 0
     }
 }

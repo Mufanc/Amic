@@ -1,4 +1,3 @@
-use anyhow::ensure;
 use serde::{Deserialize, Serialize};
 
 #[cxx::bridge(namespace = "amic::parcel")]
@@ -22,12 +21,16 @@ mod ffi {
 }
 
 #[derive(Serialize, Deserialize)]
-struct ParcelData {
-    data: Vec<u8>,
-    offsets: Vec<u32>,
+pub struct ParcelData {
+    pub data: Vec<u8>,
+    pub offsets: Vec<u32>,
 }
 
-pub fn extract(parcel: usize) -> anyhow::Result<Vec<u8>> {
+pub fn has_objects(parcel: usize) -> anyhow::Result<bool> {
+    Ok(unsafe { ffi::parcel_info(parcel) }?.object_count != 0)
+}
+
+pub fn extract(parcel: usize) -> anyhow::Result<ParcelData> {
     let info = unsafe { ffi::parcel_info(parcel) }?;
     let mut parcel_data = ParcelData {
         data: vec![0_u8; info.data_size],
@@ -36,14 +39,10 @@ pub fn extract(parcel: usize) -> anyhow::Result<Vec<u8>> {
 
     unsafe { ffi::copy_parcel_data(parcel, &mut parcel_data.data, &mut parcel_data.offsets) }?;
 
-    Ok(postcard::to_stdvec(&parcel_data)?)
+    Ok(parcel_data)
 }
 
-pub fn restore(parcel: usize, bytes: &[u8]) -> anyhow::Result<()> {
-    let (parcel_data, remaining) = postcard::take_from_bytes::<ParcelData>(bytes)?;
-
-    ensure!(remaining.is_empty(), "parcel data has trailing bytes");
-
+pub fn restore(parcel: usize, parcel_data: &ParcelData) -> anyhow::Result<()> {
     unsafe { ffi::restore_parcel_data(parcel, &parcel_data.data, &parcel_data.offsets) }?;
 
     Ok(())

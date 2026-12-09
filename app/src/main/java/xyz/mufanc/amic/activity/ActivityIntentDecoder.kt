@@ -1,26 +1,34 @@
 package xyz.mufanc.amic.activity
 
-import android.content.Intent
 import android.content.pm.IPackageManager
 import android.os.Parcel
-import android.os.ParcelFileDescriptor
 import android.os.ServiceManager
 import xyz.mufanc.amic.misc.ActivityIntentFormatter
-import xyz.mufanc.amic.misc.Native
+import xyz.mufanc.amic.misc.UnprivilegedWorker
+import java.io.Closeable
 
-internal class ActivityIntentDecoder {
+internal class ActivityIntentDecoder : Closeable {
 
     private val formatter = ActivityIntentFormatter()
+    private var worker: UnprivilegedWorker? = null
 
+    @Synchronized
     fun render(activity: ActivityIntent): String {
         val decoded = try {
             decode(activity)
         } catch (error: Exception) {
+            close()
             System.err.println("could not decode the Intent extras: ${error.message}")
             null
         }
 
         return decoded ?: formatter.format(activity)
+    }
+
+    @Synchronized
+    override fun close() {
+        worker?.close()
+        worker = null
     }
 
     private fun decode(activity: ActivityIntent): String? {
@@ -32,28 +40,25 @@ internal class ActivityIntentDecoder {
             ?: throw ActivityIntentException("the Intent has no component")
         val apkPaths = applicationApkPaths(component.packageName)
             ?: throw ActivityIntentException("could not resolve the APK of ${component.packageName}")
-        val args = buildList {
-            addAll(listOf("activity", "decode-intent", "--apk-paths", apkPaths))
 
-            activity.packageName?.let {
-                addAll(listOf("--package", it))
-            }
-        }.toTypedArray()
-
-        return ParcelFileDescriptor.adoptFd(extractParcelData(activity.intent)).use { data ->
-            Native.runUnprivilegedWorker(args, data.fd)
-        }
-    }
-
-    private fun extractParcelData(intent: Intent): Int {
-        val parcel = Parcel.obtain()
+        val data = Parcel.obtain()
+        val reply = Parcel.obtain()
 
         try {
-            intent.writeToParcel(parcel, 0)
+            data.writeString(apkPaths)
+            data.writeString(activity.packageName)
+            activity.intent.writeToParcel(data, 0)
 
-            return Native.extractParcelData(parcel)
+            val current = worker ?: UnprivilegedWorker.start("activity", "decode-intent").also {
+                worker = it
+            }
+
+            current.exchange(data, reply)
+
+            return requireNotNull(reply.readString()) { "worker returned no text" }
         } finally {
-            parcel.recycle()
+            reply.recycle()
+            data.recycle()
         }
     }
 

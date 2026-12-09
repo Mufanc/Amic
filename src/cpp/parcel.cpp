@@ -243,7 +243,6 @@ void copy_parcel_data(std::size_t address, rust::Slice<std::uint8_t> data,
         throw std::runtime_error("the Parcel is for RPC");
     }
 
-    const Layout &layout = cached_layout();
     const ParcelPositionGuard guard{parcel};
 
     parcel.setDataPosition(0);
@@ -272,6 +271,7 @@ void copy_parcel_data(std::size_t address, rust::Slice<std::uint8_t> data,
     const binder_size_t *table = nullptr;
 
     if (object_count != 0) {
+        const Layout &layout = cached_layout();
         const auto *raw = reinterpret_cast<const std::uint8_t *>(&parcel);
 
         std::memcpy(&table, raw + layout.objects, sizeof(table));
